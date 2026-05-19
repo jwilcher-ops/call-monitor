@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Call Alert Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0f0e;--bg2:#141716;--bg3:#1a1e1c;
+  --border:#2a2f2c;--border2:#353c38;
+  --green:#00e57a;--green-dim:#00a856;--green-bg:#0a1f14;
+  --red:#ff3d3d;--red-dim:#cc2020;--red-bg:#1f0a0a;
+  --amber:#ffb830;--amber-bg:#1f1500;
+  --text:#e8ede9;--text2:#8a9e90;--text3:#4a5c50;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+.header{border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.header-left{display:flex;align-items:center;gap:10px;}
+.logo{width:32px;height:32px;background:var(--green-bg);border:1px solid var(--green-dim);border-radius:7px;display:flex;align-items:center;justify-content:center;}
+.logo svg{width:15px;height:15px;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.app-name{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:0.04em;}
+.app-sub{font-size:11px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.05em;}
+.pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;border:1px solid var(--border);background:var(--bg2);font-family:var(--mono);font-size:11px;color:var(--text2);transition:all 0.3s;}
+.pill.active{border-color:var(--green-dim);background:var(--green-bg);color:var(--green);}
+.pill.error{border-color:var(--red-dim);background:var(--red-bg);color:var(--red);}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.pill.active .dot{animation:blink 1.6s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+.main{max-width:840px;margin:0 auto;padding:24px 24px 48px;}
+.notice{border-radius:9px;padding:14px 18px;margin-bottom:18px;font-size:13px;line-height:1.7;display:none;}
+.notice.show{display:block;}
+.notice.amber{background:var(--amber-bg);border:1px solid rgba(255,184,48,0.25);color:#cc9020;}
+.notice.red{background:var(--red-bg);border:1px solid rgba(255,61,61,0.25);color:#cc4040;}
+.notice.green{background:var(--green-bg);border:1px solid rgba(0,168,86,0.3);color:var(--green-dim);}
+.notice strong{filter:brightness(1.3);}
+.notice code{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,0.07);padding:1px 6px;border-radius:3px;}
+.notice a{color:inherit;filter:brightness(1.4);}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:20px;margin-bottom:20px;}
+.panel-title{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.field label{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;}
+.field input{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 13px;outline:none;transition:border-color 0.2s;width:100%;}
+.field input:focus{border-color:var(--green-dim);}
+.field input::placeholder{color:var(--text3);}
+.hint{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.5;}
+.hint a{color:var(--amber);text-decoration:none;}
+.btn-row{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;align-items:center;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.btn:hover{border-color:var(--green-dim);color:var(--green);}
+.btn.primary{background:var(--green-bg);border-color:var(--green-dim);color:var(--green);}
+.btn.primary:hover{background:#0d2b1a;}
+.btn.danger{background:var(--red-bg);border-color:var(--red-dim);color:#ff7070;}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.signin-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+.signin-btn:hover{border-color:var(--green-dim);background:var(--bg2);}
+.signin-btn img{width:18px;height:18px;}
+.user-chip{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:7px;border:1px solid var(--green-dim);background:var(--green-bg);}
+.user-chip img{width:24px;height:24px;border-radius:50%;}
+.user-chip span{font-family:var(--mono);font-size:12px;color:var(--green);}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr;}}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:13px 15px;}
+.stat-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:5px;}
+.stat-val{font-family:var(--mono);font-size:21px;font-weight:600;color:var(--text);}
+.stat-val.red{color:var(--red);}
+.stat-val.green{color:var(--green);}
+.alert-wrap{overflow:hidden;max-height:0;opacity:0;transition:max-height 0.4s ease,opacity 0.3s;margin-bottom:0;}
+.alert-wrap.open{max-height:2000px;opacity:1;margin-bottom:20px;}
+.alert-box{border:1px solid var(--red-dim);border-radius:11px;background:var(--red-bg);}
+.flash{animation:af 1s ease-in-out infinite;}
+@keyframes af{0%,100%{background:var(--red-bg);}50%{background:#2a0a0a;}}
+.alert-top{padding:16px 20px 0;}
+.atag{display:inline-flex;align-items:center;gap:5px;background:var(--red);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px;}
+.atag svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.atitle{font-size:19px;font-weight:600;color:#ff8080;margin-bottom:2px;}
+.asub{font-family:var(--mono);font-size:11px;color:#cc5050;margin-bottom:2px;}
+.olist{padding:12px 20px;display:flex;flex-direction:column;gap:7px;}
+.ocard{display:flex;align-items:center;gap:10px;background:rgba(255,61,61,0.06);border:1px solid rgba(255,61,61,0.18);border-radius:7px;padding:10px 13px;}
+.oinfo{flex:1;min-width:0;}
+.onum{font-family:var(--mono);font-size:14px;font-weight:600;color:#ff8080;display:flex;align-items:center;gap:4px;}
+.onum svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0;}
+.osnip{font-size:12px;color:#cc5050;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.odate{font-family:var(--mono);font-size:10px;color:#884040;margin-top:2px;}
+.bcalled{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;background:var(--red-dim);color:#fff;border:none;border-radius:5px;font-family:var(--mono);font-size:11px;font-weight:500;cursor:pointer;transition:background 0.15s;white-space:nowrap;flex-shrink:0;}
+.bcalled:hover{background:var(--red);}
+.bcalled svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.afoot{padding:0 20px 16px;display:flex;gap:8px;flex-wrap:wrap;}
+.ball{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;background:var(--red);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;transition:background 0.15s;}
+.ball:hover{background:#ff5555;}
+.ball svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.bsnooze{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;background:transparent;color:#cc5050;border:1px solid rgba(255,61,61,0.3);border-radius:6px;font-family:var(--mono);font-size:11px;cursor:pointer;}
+.bsnooze svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.snooze-note{font-family:var(--mono);font-size:11px;color:#884040;display:none;padding:0 20px 12px;}
+.sec-lbl{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:8px;}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.hlist{display:flex;flex-direction:column;gap:5px;}
+.hempty{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:18px;font-family:var(--mono);font-size:12px;color:var(--text3);text-align:center;}
+.hitem{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:9px 13px;}
+.hdot{width:22px;height:22px;border-radius:50%;background:var(--green-bg);border:1px solid var(--green-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.hdot svg{width:10px;height:10px;stroke:var(--green);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.hnum{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text);}
+.hsnip{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.htime{font-family:var(--mono);font-size:11px;color:var(--text3);white-space:nowrap;margin-left:auto;}
+.logbox{margin-top:20px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.loghdr{padding:8px 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;}
+.logbody{padding:8px 13px;max-height:110px;overflow-y:auto;}
+.ll{font-family:var(--mono);font-size:11px;color:var(--text3);line-height:1.9;}
+.ll.ok{color:#00a856;}.ll.err{color:#cc2020;}.ll.warn{color:var(--amber);}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.43 10a19.79 19.79 0 01-3.07-8.67A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.52-1.52a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></div>
+    <div><div class="app-name">Call Alert Monitor</div><div class="app-sub">Email to Call tracker</div></div>
+  </div>
+  <div class="pill" id="pill"><div class="dot"></div><span id="pill-txt">Not signed in</span></div>
+</header>
+
+<main class="main">
+
+  <div class="notice amber show" id="n-setup">
+    <strong>Setup — 2 steps, takes about 5 minutes:</strong><br>
+    1. Create a free <strong>Google OAuth Client ID</strong> at <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> (instructions in the README).<br>
+    2. Paste the Client ID below and click <strong>Sign in with Google</strong>. No App Password or 2FA needed.
+  </div>
+  <div class="notice red" id="n-error"></div>
+  <div class="notice green" id="n-ok"></div>
+
+  <div class="panel">
+    <div class="panel-title">Google sign-in</div>
+    <div class="field">
+      <label>Google OAuth Client ID</label>
+      <input type="text" id="cfg-clientid" placeholder="123456789-abc.apps.googleusercontent.com">
+      <div class="hint">Free from <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a>. See README for step-by-step instructions.</div>
+    </div>
+    <div class="btn-row" id="signin-row">
+      <button class="signin-btn" onclick="signIn()">
+        <img src="https://www.google.com/favicon.ico" alt="">
+        Sign in with Google
+      </button>
+    </div>
+    <div id="user-row" style="display:none;margin-top:12px;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="user-chip">
+          <img id="user-avatar" src="" alt="">
+          <span id="user-name"></span>
+        </div>
+        <button class="btn danger" onclick="signOut()">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="config-panel" style="display:none;">
+    <div class="panel-title">Monitor settings</div>
+    <div class="field">
+      <label>Watch email address</label>
+      <input type="email" id="cfg-watch" value="support@sosinventory.com">
+      <div class="hint">Flashing alert fires when mail arrives from this address.</div>
+    </div>
+    <div class="field">
+      <label>Poll interval (minutes)</label>
+      <input type="number" id="cfg-interval" value="2" min="1" max="60" style="max-width:110px;">
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" onclick="startMonitor()">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start monitoring
+      </button>
+      <button class="btn" id="btn-now" onclick="manualPoll()" style="display:none;">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Check now
+      </button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-lbl">Pending calls</div><div class="stat-val red" id="s-pending">0</div></div>
+    <div class="stat"><div class="stat-lbl">Cleared today</div><div class="stat-val green" id="s-cleared">0</div></div>
+    <div class="stat"><div class="stat-lbl">Last checked</div><div class="stat-val" id="s-time" style="font-size:12px;padding-top:6px">--</div></div>
+  </div>
+
+  <div class="alert-wrap" id="aw">
+    <div class="alert-box" id="ab">
+      <div class="alert-top">
+        <div class="atag"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Call required</div>
+        <div class="atitle" id="atitle">Call back on Sales Order</div>
+        <div class="asub" id="asub">New email received</div>
+      </div>
+      <div class="olist" id="olist"></div>
+      <div class="afoot">
+        <button class="ball" onclick="clearAll()">
+          <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.43 10a19.79 19.79 0 01-3.07-8.67A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.52-1.52a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          I called - clear all
+        </button>
+        <button class="bsnooze" onclick="snooze()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Snooze 10 min
+        </button>
+      </div>
+      <div id="snooze-note" class="snooze-note"></div>
+    </div>
+  </div>
+
+  <div class="sec-lbl">Cleared calls</div>
+  <div class="hlist" id="hlist"><div class="hempty">No calls cleared yet.</div></div>
+
+  <div class="logbox">
+    <div class="loghdr"><span>Activity log</span><span id="countdown">--</span></div>
+    <div class="logbody" id="logbody"><div class="ll">Waiting...</div></div>
+  </div>
+
+</main>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+var accessToken = null;
+var tokenExpiry = 0;
+var tokenClient = null;
+var orders = [];
+var cleared = [];
+var seenIds = {};
+var pollTimer = null;
+var cdTimer = null;
+var snoozeTimer = null;
+var nextAt = null;
+var isRunning = false;
+
+// SO extraction patterns
+function extractSO(text) {
+  var found = {};
+  var pats = [
+    /(?:sales\s*order|S\.?O\.?)[:\s#]+([A-Z0-9\-]{3,20})/gi,
+    /\bSO[\-\s]?(\d{3,10})\b/gi,
+    /order\s*(?:number|no)[:\s]+([A-Z0-9\-]{4,20})/gi,
+    /\b(\d{4}-\d{3,6})\b/g
+  ];
+  pats.forEach(function(p) {
+    var m;
+    p.lastIndex = 0;
+    while ((m = p.exec(text)) !== null) {
+      found[m[1].trim().toUpperCase()] = true;
+    }
+  });
+  return Object.keys(found);
+}
+
+function log(msg, type) {
+  var el = document.getElementById('logbody');
+  var ts = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  var d = document.createElement('div');
+  d.className = 'll' + (type ? ' ' + type : '');
+  d.textContent = '[' + ts + '] ' + msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+  if (el.children.length > 80) el.removeChild(el.children[0]);
+}
+
+function setStatus(msg, state) {
+  var pill = document.getElementById('pill');
+  pill.className = 'pill' + (state === 'active' ? ' active' : state === 'error' ? ' error' : '');
+  document.getElementById('pill-txt').textContent = msg;
+  document.getElementById('s-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+function showNotice(id, msg) {
+  ['n-error', 'n-ok'].forEach(function(n) { document.getElementById(n).classList.remove('show'); });
+  if (id) { var el = document.getElementById(id); el.innerHTML = msg; el.classList.add('show'); }
+}
+
+// ── Google Sign-In ─────────────────────────────────────────────────
+function signIn() {
+  var clientId = document.getElementById('cfg-clientid').value.trim();
+  if (!clientId) {
+    showNotice('n-error', '<strong>Client ID required.</strong> Paste your Google OAuth Client ID above. See the README for how to get one.');
+    return;
+  }
+  if (typeof google === 'undefined') {
+    showNotice('n-error', '<strong>Google Sign-In script not loaded.</strong> Make sure you are connected to the internet.');
+    return;
+  }
+  document.getElementById('n-setup').classList.remove('show');
+  try {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/gmail.readonly profile email',
+      callback: function(resp) {
+        if (resp.error) {
+          showNotice('n-error', '<strong>Sign-in error:</strong> ' + resp.error + '. Make sure this page\'s URL is listed under Authorised JavaScript origins in your OAuth Client.');
+          log('OAuth error: ' + resp.error, 'err');
+          setStatus('Sign-in failed', 'error');
+          return;
+        }
+        accessToken = resp.access_token;
+        tokenExpiry = Date.now() + (resp.expires_in * 1000) - 60000;
+        log('Signed in to Google', 'ok');
+        fetchUserProfile();
+      }
+    });
+    tokenClient.requestAccessToken();
+  } catch(e) {
+    showNotice('n-error', '<strong>Error:</strong> ' + e.message);
+    log('Sign-in error: ' + e.message, 'err');
+  }
+}
+
+function fetchUserProfile() {
+  fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+    headers: { Authorization: 'Bearer ' + accessToken }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(u) {
+    document.getElementById('signin-row').style.display = 'none';
+    document.getElementById('user-row').style.display = 'block';
+    document.getElementById('user-name').textContent = u.name || u.email || 'Signed in';
+    if (u.picture) document.getElementById('user-avatar').src = u.picture;
+    document.getElementById('config-panel').style.display = 'block';
+    showNotice('n-ok', '<strong>Signed in!</strong> Set the watch address below and click <strong>Start monitoring</strong>.');
+    setStatus('Signed in - ready', '');
+  })
+  .catch(function() {
+    document.getElementById('config-panel').style.display = 'block';
+    showNotice('n-ok', '<strong>Signed in!</strong> Set the watch address and click <strong>Start monitoring</strong>.');
+  });
+}
+
+function signOut() {
+  if (accessToken) { try { google.accounts.oauth2.revoke(accessToken, function() {}); } catch(e) {} }
+  accessToken = null; isRunning = false;
+  if (pollTimer) clearInterval(pollTimer);
+  if (cdTimer) clearInterval(cdTimer);
+  document.getElementById('signin-row').style.display = 'flex';
+  document.getElementById('user-row').style.display = 'none';
+  document.getElementById('config-panel').style.display = 'none';
+  document.getElementById('btn-now').style.display = 'none';
+  document.getElementById('n-setup').classList.add('show');
+  setStatus('Not signed in', '');
+  log('Signed out', 'warn');
+}
+
+// ── Monitor ────────────────────────────────────────────────────────
+function startMonitor() {
+  if (!accessToken) { showNotice('n-error', 'Please sign in first.'); return; }
+  isRunning = true;
+  seenIds = {};
+  var watch = document.getElementById('cfg-watch').value.trim();
+  var interval = parseInt(document.getElementById('cfg-interval').value) || 2;
+  document.getElementById('btn-now').style.display = 'inline-flex';
+  showNotice(null, '');
+  log('Started - watching ' + watch + ' every ' + interval + ' min', 'ok');
+  poll();
+  if (pollTimer) clearInterval(pollTimer);
+  if (cdTimer) clearInterval(cdTimer);
+  var ms = interval * 60000;
+  pollTimer = setInterval(function() { nextAt = Date.now() + ms; poll(); }, ms);
+  nextAt = Date.now() + ms;
+  cdTimer = setInterval(function() {
+    if (!nextAt) return;
+    var s = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
+    document.getElementById('countdown').textContent = s > 0 ? ('Next check in ' + s + 's') : 'Checking...';
+  }, 1000);
+}
+
+function manualPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  var interval = parseInt(document.getElementById('cfg-interval').value) || 2;
+  var ms = interval * 60000;
+  poll();
+  pollTimer = setInterval(function() { nextAt = Date.now() + ms; poll(); }, ms);
+  nextAt = Date.now() + ms;
+}
+
+async function poll() {
+  if (!accessToken) return;
+  // Refresh token if close to expiry
+  if (Date.now() > tokenExpiry && tokenClient) {
+    log('Refreshing sign-in token...', 'warn');
+    tokenClient.requestAccessToken();
+    return;
+  }
+  var watch = document.getElementById('cfg-watch').value.trim();
+  setStatus('Checking for emails from ' + watch + '...', '');
+  log('Searching Gmail: from:' + watch);
+  try {
+    var q = encodeURIComponent('from:' + watch + ' newer_than:7d');
+    var listRes = await fetch(
+      'https://gmail.googleapis.com/gmail/v1/users/me/messages?q=' + q + '&maxResults=20',
+      { headers: { Authorization: 'Bearer ' + accessToken } }
+    );
+    if (!listRes.ok) {
+      var err = await listRes.json().catch(function() { return {}; });
+      throw new Error((err.error && err.error.message) || ('HTTP ' + listRes.status));
+    }
+    var listData = await listRes.json();
+    var messages = listData.messages || [];
+    log('Found ' + messages.length + ' message(s)', messages.length > 0 ? 'ok' : '');
+
+    var newFound = 0;
+    for (var i = 0; i < messages.length; i++) {
+      var msg = messages[i];
+      if (seenIds[msg.id]) continue;
+      seenIds[msg.id] = true;
+      var msgRes = await fetch(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + msg.id + '?format=metadata&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=From',
+        { headers: { Authorization: 'Bearer ' + accessToken } }
+      );
+      if (!msgRes.ok) continue;
+      var msgData = await msgRes.json();
+      var snippet = msgData.snippet || '';
+      var headers = (msgData.payload && msgData.payload.headers) || [];
+      var subject = '';
+      var dateStr = '';
+      var sender  = '';
+      headers.forEach(function(h) {
+        if (h.name === 'Subject') subject = h.value;
+        if (h.name === 'Date')    dateStr = h.value;
+        if (h.name === 'From')    sender  = h.value;
+      });
+      var soNums = extractSO(subject + ' ' + snippet);
+      if (soNums.length === 0) {
+        log('No SO# found in: ' + subject.substring(0, 50), 'warn');
+        continue;
+      }
+      soNums.forEach(function(soNum) {
+        var exists = orders.some(function(o) { return o.num === soNum; }) ||
+                     cleared.some(function(o) { return o.num === soNum; });
+        if (!exists) {
+          orders.push({ num: soNum, snippet: snippet, subject: subject, sender: sender, date: dateStr, msgId: msg.id, added: new Date() });
+          newFound++;
+          log('New order: SO ' + soNum, 'ok');
+        }
+      });
+    }
+    setStatus(orders.length > 0 ? (orders.length + ' order' + (orders.length !== 1 ? 's' : '') + ' pending a call') : ('Monitoring ' + watch + ' - clear'), 'active');
+    if (newFound > 0) renderAlert();
+    updateStats();
+  } catch(e) {
+    log('Error: ' + e.message, 'err');
+    setStatus('Error - check log', 'error');
+    if (e.message.indexOf('401') >= 0 || e.message.indexOf('nvalid') >= 0) {
+      showNotice('n-error', '<strong>Session expired.</strong> Please sign in again.');
+      isRunning = false;
+    }
+  }
+}
+
+// ── Render ─────────────────────────────────────────────────────────
+function renderAlert() {
+  var aw = document.getElementById('aw');
+  var ab = document.getElementById('ab');
+  var ol = document.getElementById('olist');
+  if (!orders.length) { aw.classList.remove('open'); ab.classList.remove('flash'); return; }
+  aw.classList.add('open'); ab.classList.add('flash');
+  document.getElementById('atitle').textContent = orders.length === 1 ? ('Call back - SO ' + orders[0].num) : ('Call back - ' + orders.length + ' orders pending');
+  document.getElementById('asub').textContent = 'Email from ' + (orders[0] ? orders[0].sender : '');
+  ol.innerHTML = orders.map(function(o, i) {
+    return '<div class="ocard"><div class="oinfo">' +
+      '<div class="onum"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>SO ' + o.num + '</div>' +
+      '<div class="osnip">' + (o.snippet || o.subject || '') + '</div>' +
+      '<div class="odate">' + (o.date || '') + '</div>' +
+      '</div><button class="bcalled" onclick="clearOne(' + i + ')">' +
+      '<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.43 10a19.79 19.79 0 01-3.07-8.67A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.52-1.52a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>' +
+      'Called</button></div>';
+  }).join('');
+}
+
+function clearOne(i) {
+  cleared.unshift(Object.assign({}, orders[i], { clearedAt: new Date() }));
+  orders.splice(i, 1);
+  renderAlert(); renderHistory(); updateStats();
+  if (!orders.length) setStatus('Monitoring ' + document.getElementById('cfg-watch').value + ' - clear', 'active');
+}
+
+function clearAll() {
+  orders.forEach(function(o) { cleared.unshift(Object.assign({}, o, { clearedAt: new Date() })); });
+  orders = [];
+  if (snoozeTimer) { clearTimeout(snoozeTimer); snoozeTimer = null; }
+  document.getElementById('snooze-note').style.display = 'none';
+  renderAlert(); renderHistory(); updateStats();
+  if (isRunning) setStatus('Monitoring ' + document.getElementById('cfg-watch').value + ' - clear', 'active');
+}
+
+function snooze() {
+  document.getElementById('ab').classList.remove('flash');
+  var n = document.getElementById('snooze-note');
+  n.style.display = 'block'; n.textContent = 'Snoozed - resumes in 10 minutes';
+  if (snoozeTimer) clearTimeout(snoozeTimer);
+  snoozeTimer = setTimeout(function() {
+    if (orders.length) document.getElementById('ab').classList.add('flash');
+    n.style.display = 'none';
+  }, 600000);
+}
+
+function renderHistory() {
+  var el = document.getElementById('hlist');
+  if (!cleared.length) { el.innerHTML = '<div class="hempty">No calls cleared yet.</div>'; return; }
+  el.innerHTML = cleared.slice(0, 30).map(function(h) {
+    return '<div class="hitem"><div class="hdot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+      '<div style="flex:1;min-width:0"><div class="hnum">SO ' + h.num + '</div><div class="hsnip">' + (h.snippet || h.subject || '') + '</div></div>' +
+      '<div class="htime">' + (h.clearedAt ? h.clearedAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '') + '</div></div>';
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('s-pending').textContent = orders.length;
+  var today = new Date().toDateString();
+  document.getElementById('s-cleared').textContent = cleared.filter(function(c) {
+    return c.clearedAt && c.clearedAt.toDateString() === today;
+  }).length;
+}
+</script>
+</body>
+</html>
